@@ -5,6 +5,20 @@ RUN cp "$PHP_INI_DIR/php.ini-production" "$PHP_INI_DIR/php.ini" \
 
 WORKDIR /app
 
+# Front-end assets are built from source inside the image so both CLI and Git
+# deployments ship the same manifest instead of relying on a checked-in build
+# directory.
+FROM oven/bun:1 AS assets
+
+WORKDIR /assets
+
+COPY package.json bun.lock ./
+RUN bun install --frozen-lockfile
+
+COPY vite.config.js ./
+COPY resources ./resources
+RUN bun run build
+
 FROM base AS dependencies
 
 COPY --from=composer:2 /usr/bin/composer /usr/bin/composer
@@ -26,6 +40,8 @@ RUN mkdir -p \
         storage/app/public \
         bootstrap/cache \
     && composer dump-autoload --no-dev --classmap-authoritative
+
+COPY --from=assets /assets/public/build ./public/build
 
 FROM base AS runtime
 

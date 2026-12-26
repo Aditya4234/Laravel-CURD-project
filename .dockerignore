@@ -4,6 +4,7 @@
 !.env.example
 .vercel
 public/hot
+public/build
 database/database.sqlite
 node_modules
 tests
