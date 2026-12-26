@@ -1,0 +1,362 @@
+@import 'bootstrap/dist/css/bootstrap.min.css';
+@import '@fortawesome/fontawesome-free/css/all.min.css';
+
+/*
+|--------------------------------------------------------------------------
+| ProManage – Management System theme
+|--------------------------------------------------------------------------
+| SaaS admin dashboard: clean white surface, navy / dark charcoal sidebar.
+*/
+
+:root {
+    --pm-navy: #0f172a;
+    --pm-charcoal: #1e293b;
+    --pm-charcoal-light: #334155;
+    --pm-accent: #3b82f6;
+    --pm-surface: #f8fafc;
+    --pm-border: #e2e8f0;
+}
+
+body {
+    background-color: var(--pm-surface);
+    font-family: 'Inter', 'Segoe UI', ui-sans-serif, system-ui, -apple-system, sans-serif;
+    color: #0f172a;
+}
+
+a {
+    text-decoration: none;
+}
+
+/* --------------------------------------------------------------------------
+   Sidebar
+   -------------------------------------------------------------------------- */
+
+.pm-sidebar {
+    width: 260px;
+    min-height: 100vh;
+    background: linear-gradient(180deg, var(--pm-navy) 0%, var(--pm-charcoal) 100%);
+    position: fixed;
+    top: 0;
+    left: 0;
+    z-index: 1030;
+    display: flex;
+    flex-direction: column;
+    transition: transform 0.25s ease;
+}
+
+.pm-sidebar .pm-brand {
+    color: #fff;
+    font-size: 1.25rem;
+    font-weight: 700;
+    letter-spacing: -0.02em;
+    padding: 1.25rem 1.5rem;
+    display: flex;
+    align-items: center;
+    gap: 0.65rem;
+    border-bottom: 1px solid rgba(255, 255, 255, 0.08);
+}
+
+.pm-sidebar .pm-brand i {
+    color: var(--pm-accent);
+}
+
+.pm-sidebar .pm-nav-section {
+    padding: 1rem 0.75rem 0.25rem;
+    color: #94a3b8;
+    font-size: 0.7rem;
+    font-weight: 600;
+    text-transform: uppercase;
+    letter-spacing: 0.08em;
+}
+
+.pm-sidebar .nav-link {
+    color: #cbd5e1;
+    border-radius: 0.5rem;
+    margin: 0.125rem 0.75rem;
+    padding: 0.6rem 0.85rem;
+    font-size: 0.925rem;
+    display: flex;
+    align-items: center;
+    gap: 0.75rem;
+    transition: background-color 0.15s ease, color 0.15s ease;
+}
+
+.pm-sidebar .nav-link i {
+    width: 1.15rem;
+    text-align: center;
+    font-size: 0.95rem;
+}
+
+.pm-sidebar .nav-link:hover {
+    background: rgba(255, 255, 255, 0.06);
+    color: #fff;
+}
+
+.pm-sidebar .nav-link.active {
+    background: var(--pm-accent);
+    color: #fff;
+    font-weight: 600;
+    box-shadow: 0 4px 12px rgba(59, 130, 246, 0.35);
+}
+
+.pm-sidebar .pm-user {
+    margin-top: auto;
+    padding: 1rem 1.25rem;
+    border-top: 1px solid rgba(255, 255, 255, 0.08);
+    color: #cbd5e1;
+    font-size: 0.875rem;
+}
+
+/* --------------------------------------------------------------------------
+   Main area
+   -------------------------------------------------------------------------- */
+
+.pm-main {
+    margin-left: 260px;
+    min-height: 100vh;
+}
+
+.pm-topbar {
+    background: #fff;
+    border-bottom: 1px solid var(--pm-border);
+    padding: 0.85rem 1.5rem;
+    position: sticky;
+    top: 0;
+    z-index: 1020;
+}
+
+.pm-content {
+    padding: 1.75rem 1.5rem 3rem;
+}
+
+/* --------------------------------------------------------------------------
+   Statistics cards
+   -------------------------------------------------------------------------- */
+
+.pm-stat-card {
+    background: #fff;
+    border: 1px solid var(--pm-border);
+    border-radius: 0.75rem;
+    padding: 1.25rem 1.35rem;
+    height: 100%;
+    box-shadow: 0 1px 2px rgba(15, 23, 42, 0.04);
+    transition: transform 0.15s ease, box-shadow 0.15s ease;
+}
+
+.pm-stat-card:hover {
+    transform: translateY(-2px);
+    box-shadow: 0 8px 20px rgba(15, 23, 42, 0.08);
+}
+
+.pm-stat-card .pm-stat-icon {
+    width: 3rem;
+    height: 3rem;
+    border-radius: 0.65rem;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    font-size: 1.15rem;
+}
+
+.pm-stat-card .pm-stat-value {
+    font-size: 1.75rem;
+    font-weight: 700;
+    line-height: 1.2;
+    color: #0f172a;
+}
+
+.pm-stat-card .pm-stat-label {
+    color: #64748b;
+    font-size: 0.85rem;
+    font-weight: 500;
+}
+
+/* --------------------------------------------------------------------------
+   Tables & cards
+   -------------------------------------------------------------------------- */
+
+.pm-card {
+    background: #fff;
+    border: 1px solid var(--pm-border);
+    border-radius: 0.75rem;
+    box-shadow: 0 1px 2px rgba(15, 23, 42, 0.04);
+}
+
+.pm-card .pm-card-header {
+    background: transparent;
+    border-bottom: 1px solid var(--pm-border);
+    padding: 1rem 1.35rem;
+    font-weight: 600;
+}
+
+.pm-card .pm-card-body {
+    padding: 1.35rem;
+}
+
+.table > :not(caption) > * > * {
+    padding: 0.8rem 1rem;
+    vertical-align: middle;
+}
+
+.pm-table thead th {
+    background: #f8fafc;
+    color: #475569;
+    font-size: 0.75rem;
+    font-weight: 600;
+    text-transform: uppercase;
+    letter-spacing: 0.05em;
+    border-bottom: 1px solid var(--pm-border) !important;
+    white-space: nowrap;
+}
+
+.pm-table tbody tr:hover {
+    background: #f8fafc;
+}
+
+/* --------------------------------------------------------------------------
+   Forms
+   -------------------------------------------------------------------------- */
+
+.form-control,
+.form-select {
+    border-color: var(--pm-border);
+    border-radius: 0.5rem;
+    font-size: 0.925rem;
+    padding: 0.55rem 0.85rem;
+}
+
+.form-control:focus,
+.form-select:focus {
+    border-color: var(--pm-accent);
+    box-shadow: 0 0 0 0.2rem rgba(59, 130, 246, 0.15);
+}
+
+.form-label {
+    font-size: 0.875rem;
+    font-weight: 500;
+    color: #334155;
+    margin-bottom: 0.4rem;
+}
+
+.btn {
+    border-radius: 0.5rem;
+    font-size: 0.9rem;
+    font-weight: 500;
+    padding: 0.5rem 1.1rem;
+}
+
+.btn-primary {
+    background: var(--pm-accent);
+    border-color: var(--pm-accent);
+}
+
+.btn-primary:hover,
+.btn-primary:focus {
+    background: #2563eb;
+    border-color: #2563eb;
+}
+
+/* --------------------------------------------------------------------------
+   Misc
+   -------------------------------------------------------------------------- */
+
+.pm-avatar {
+    width: 42px;
+    height: 42px;
+    border-radius: 50%;
+    object-fit: cover;
+    background: #e2e8f0;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    color: #64748b;
+    font-weight: 600;
+    overflow: hidden;
+    flex-shrink: 0;
+}
+
+.pm-avatar img {
+    width: 100%;
+    height: 100%;
+    object-fit: cover;
+}
+
+.pm-page-title {
+    font-size: 1.4rem;
+    font-weight: 700;
+    color: #0f172a;
+    letter-spacing: -0.01em;
+}
+
+.pm-empty {
+    text-align: center;
+    padding: 3rem 1rem;
+    color: #94a3b8;
+}
+
+.pm-empty i {
+    font-size: 2.5rem;
+    margin-bottom: 0.75rem;
+    display: block;
+}
+
+/* --------------------------------------------------------------------------
+   Auth pages
+   -------------------------------------------------------------------------- */
+
+.pm-auth {
+    min-height: 100vh;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    background: linear-gradient(135deg, var(--pm-navy) 0%, var(--pm-charcoal-light) 100%);
+    padding: 1.5rem;
+}
+
+.pm-auth-card {
+    width: 100%;
+    max-width: 420px;
+    background: #fff;
+    border-radius: 1rem;
+    padding: 2.25rem;
+    box-shadow: 0 25px 50px -12px rgba(0, 0, 0, 0.35);
+}
+
+.pm-auth-card .pm-auth-brand {
+    font-size: 1.35rem;
+    font-weight: 700;
+    color: var(--pm-navy);
+    display: flex;
+    align-items: center;
+    gap: 0.6rem;
+    margin-bottom: 0.35rem;
+}
+
+.pm-auth-card .pm-auth-brand i {
+    color: var(--pm-accent);
+}
+
+/* --------------------------------------------------------------------------
+   Responsive
+   -------------------------------------------------------------------------- */
+
+@media (max-width: 991.98px) {
+    .pm-sidebar {
+        transform: translateX(-100%);
+    }
+
+    .pm-sidebar.show {
+        transform: translateX(0);
+    }
+
+    .pm-main {
+        margin-left: 0;
+    }
+
+    .pm-sidebar-backdrop {
+        position: fixed;
+        inset: 0;
+        background: rgba(15, 23, 42, 0.5);
+        z-index: 1025;
+    }
+}
