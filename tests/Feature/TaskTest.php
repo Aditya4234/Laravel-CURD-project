@@ -11,33 +11,47 @@ use Tests\TestCase;
 uses(TestCase::class, RefreshDatabase::class);
 
 test('tasks can be listed and filtered', function () {
-    $project = Project::factory()->create();
-    Task::factory()->create(['title' => 'Design the homepage', 'project_id' => $project->id, 'status' => TaskStatus::Todo]);
-    Task::factory()->create(['title' => 'Ship the API', 'project_id' => $project->id, 'status' => TaskStatus::Done]);
+    $user = User::factory()->create();
+    $this->actingAs($user);
 
-    $this->actingAs(User::factory()->create())
-        ->get('/tasks')
+    $project = Project::factory()->create(['user_id' => $user->id]);
+
+    Task::factory()->create([
+        'user_id' => $user->id,
+        'title' => 'Design the homepage',
+        'project_id' => $project->id,
+        'employee_id' => null,
+        'status' => TaskStatus::Todo,
+    ]);
+    Task::factory()->create([
+        'user_id' => $user->id,
+        'title' => 'Ship the API',
+        'project_id' => $project->id,
+        'employee_id' => null,
+        'status' => TaskStatus::Done,
+    ]);
+
+    $this->get('/tasks')
         ->assertOk()
         ->assertSee('Design the homepage')
         ->assertSee('Ship the API');
 
-    $this->actingAs(User::factory()->create())
-        ->get('/tasks?status=todo')
+    $this->get('/tasks?status=todo')
         ->assertOk()
         ->assertSee('Design the homepage')
         ->assertDontSee('Ship the API');
 
-    $this->actingAs(User::factory()->create())
-        ->get("/tasks?project_id={$project->id}&search=API")
+    $this->get("/tasks?project_id={$project->id}&search=API")
         ->assertOk()
         ->assertSee('Ship the API')
         ->assertDontSee('Design the homepage');
 });
 
 test('an admin can create a task', function () {
-    $project = Project::factory()->create();
+    $admin = User::factory()->admin()->create();
+    $project = Project::factory()->create(['user_id' => $admin->id]);
 
-    $this->actingAs(User::factory()->admin()->create())
+    $this->actingAs($admin)
         ->post('/tasks', [
             'project_id' => $project->id,
             'employee_id' => null,
@@ -49,13 +63,17 @@ test('an admin can create a task', function () {
         ])
         ->assertRedirect('/tasks');
 
-    $this->assertDatabaseHas('tasks', ['title' => 'Write the docs']);
+    $this->assertDatabaseHas('tasks', [
+        'title' => 'Write the docs',
+        'user_id' => $admin->id,
+    ]);
 });
 
 test('a regular user cannot create tasks', function () {
-    $project = Project::factory()->create();
+    $user = User::factory()->create();
+    $project = Project::factory()->create(['user_id' => $user->id]);
 
-    $this->actingAs(User::factory()->create())
+    $this->actingAs($user)
         ->post('/tasks', [
             'project_id' => $project->id,
             'title' => 'Sneaky task',
@@ -68,9 +86,16 @@ test('a regular user cannot create tasks', function () {
 });
 
 test('any authenticated user can change a task status', function () {
-    $task = Task::factory()->create(['status' => TaskStatus::Todo]);
+    $user = User::factory()->create();
+    $project = Project::factory()->create(['user_id' => $user->id]);
+    $task = Task::factory()->create([
+        'user_id' => $user->id,
+        'project_id' => $project->id,
+        'employee_id' => null,
+        'status' => TaskStatus::Todo,
+    ]);
 
-    $this->actingAs(User::factory()->create())
+    $this->actingAs($user)
         ->patch("/tasks/{$task->id}/status", [
             'status' => TaskStatus::InProgress->value,
         ])
@@ -80,8 +105,14 @@ test('any authenticated user can change a task status', function () {
 });
 
 test('task status changes are recorded in the activity log', function () {
-    $task = Task::factory()->create(['status' => TaskStatus::Todo]);
     $user = User::factory()->create();
+    $project = Project::factory()->create(['user_id' => $user->id]);
+    $task = Task::factory()->create([
+        'user_id' => $user->id,
+        'project_id' => $project->id,
+        'employee_id' => null,
+        'status' => TaskStatus::Todo,
+    ]);
 
     $this->actingAs($user)
         ->patch("/tasks/{$task->id}/status", ['status' => TaskStatus::Done->value]);
@@ -94,9 +125,15 @@ test('task status changes are recorded in the activity log', function () {
 });
 
 test('an invalid task status is rejected', function () {
-    $task = Task::factory()->create();
+    $user = User::factory()->create();
+    $project = Project::factory()->create(['user_id' => $user->id]);
+    $task = Task::factory()->create([
+        'user_id' => $user->id,
+        'project_id' => $project->id,
+        'employee_id' => null,
+    ]);
 
-    $this->actingAs(User::factory()->create())
+    $this->actingAs($user)
         ->from('/tasks')
         ->patch("/tasks/{$task->id}/status", ['status' => 'made-up'])
         ->assertSessionHasErrors('status');
@@ -104,12 +141,17 @@ test('an invalid task status is rejected', function () {
 
 test('an admin can update and delete a task', function () {
     $admin = User::factory()->admin()->create();
-    $task = Task::factory()->create();
+    $project = Project::factory()->create(['user_id' => $admin->id]);
+    $task = Task::factory()->create([
+        'user_id' => $admin->id,
+        'project_id' => $project->id,
+        'employee_id' => null,
+    ]);
 
     $this->actingAs($admin)
         ->put("/tasks/{$task->id}", [
-            'project_id' => $task->project_id,
-            'employee_id' => $task->employee_id,
+            'project_id' => $project->id,
+            'employee_id' => null,
             'title' => 'Updated task title',
             'description' => null,
             'status' => $task->status->value,
@@ -128,9 +170,15 @@ test('an admin can update and delete a task', function () {
 });
 
 test('a regular user cannot delete tasks', function () {
-    $task = Task::factory()->create();
+    $user = User::factory()->create();
+    $project = Project::factory()->create(['user_id' => $user->id]);
+    $task = Task::factory()->create([
+        'user_id' => $user->id,
+        'project_id' => $project->id,
+        'employee_id' => null,
+    ]);
 
-    $this->actingAs(User::factory()->create())
+    $this->actingAs($user)
         ->delete("/tasks/{$task->id}")
         ->assertForbidden();
 

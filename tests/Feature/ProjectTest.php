@@ -12,30 +12,39 @@ use Tests\TestCase;
 uses(TestCase::class, RefreshDatabase::class);
 
 test('projects can be listed and filtered by status', function () {
-    Project::factory()->active()->create(['name' => 'Apollo Mission']);
+    $user = User::factory()->create();
+    $this->actingAs($user);
+
+    Project::factory()->active()->create([
+        'user_id' => $user->id,
+        'name' => 'Apollo Mission',
+    ]);
     Project::factory()->create([
+        'user_id' => $user->id,
         'name' => 'Old Archive',
         'status' => ProjectStatus::Completed,
     ]);
 
-    $this->actingAs(User::factory()->create())
-        ->get('/projects')
+    $this->get('/projects')
         ->assertOk()
         ->assertSee('Apollo Mission')
         ->assertSee('Old Archive');
 
-    $this->actingAs(User::factory()->create())
-        ->get('/projects?status=completed')
+    $this->get('/projects?status=completed')
         ->assertOk()
         ->assertSee('Old Archive')
         ->assertDontSee('Apollo Mission');
 });
 
 test('an admin can create a project and assign employees', function () {
-    $department = Department::factory()->create();
-    $employees = Employee::factory()->count(3)->create(['department_id' => $department->id]);
+    $admin = User::factory()->admin()->create();
+    $department = Department::factory()->create(['user_id' => $admin->id]);
+    $employees = Employee::factory()->count(3)->create([
+        'user_id' => $admin->id,
+        'department_id' => $department->id,
+    ]);
 
-    $this->actingAs(User::factory()->admin()->create())
+    $this->actingAs($admin)
         ->post('/projects', [
             'name' => 'Website Redesign',
             'description' => 'Fresh new look.',
@@ -48,11 +57,14 @@ test('an admin can create a project and assign employees', function () {
 
     $project = Project::where('name', 'Website Redesign')->firstOrFail();
 
-    expect($project->employees()->count())->toBe(3);
+    expect($project->user_id)->toBe($admin->id)
+        ->and($project->employees()->count())->toBe(3);
 });
 
 test('a project deadline cannot be before its start date', function () {
-    $this->actingAs(User::factory()->admin()->create())
+    $admin = User::factory()->admin()->create();
+
+    $this->actingAs($admin)
         ->from('/projects/create')
         ->post('/projects', [
             'name' => 'Backwards',
@@ -77,11 +89,15 @@ test('a regular user cannot create projects', function () {
 });
 
 test('project assignments can be updated', function () {
-    $department = Department::factory()->create();
-    $project = Project::factory()->create();
-    $employee = Employee::factory()->create(['department_id' => $department->id]);
+    $admin = User::factory()->admin()->create();
+    $department = Department::factory()->create(['user_id' => $admin->id]);
+    $project = Project::factory()->create(['user_id' => $admin->id]);
+    $employee = Employee::factory()->create([
+        'user_id' => $admin->id,
+        'department_id' => $department->id,
+    ]);
 
-    $this->actingAs(User::factory()->admin()->create())
+    $this->actingAs($admin)
         ->put("/projects/{$project->id}", [
             'name' => $project->name,
             'status' => $project->status->value,
@@ -95,9 +111,15 @@ test('project assignments can be updated', function () {
 });
 
 test('the project page shows team and tasks', function () {
-    $project = Project::factory()->create();
+    $user = User::factory()->create();
+    $department = Department::factory()->create(['user_id' => $user->id]);
+    $project = Project::factory()->create(['user_id' => $user->id]);
+    Employee::factory()->create([
+        'user_id' => $user->id,
+        'department_id' => $department->id,
+    ])->projects()->attach($project);
 
-    $this->actingAs(User::factory()->create())
+    $this->actingAs($user)
         ->get("/projects/{$project->id}")
         ->assertOk()
         ->assertSee($project->name)
@@ -105,13 +127,21 @@ test('the project page shows team and tasks', function () {
 });
 
 test('an admin can delete a project which cascades its tasks', function () {
-    $project = Project::factory()->create();
-    Task::factory()->count(2)->create(['project_id' => $project->id]);
+    $admin = User::factory()->admin()->create();
+    $department = Department::factory()->create(['user_id' => $admin->id]);
+    $project = Project::factory()->create(['user_id' => $admin->id]);
+    Task::factory()->count(2)->create([
+        'user_id' => $admin->id,
+        'project_id' => $project->id,
+        'employee_id' => null,
+    ]);
 
-    $this->actingAs(User::factory()->admin()->create())
+    $this->actingAs($admin)
         ->delete("/projects/{$project->id}")
         ->assertRedirect('/projects');
 
     $this->assertDatabaseMissing('projects', ['id' => $project->id]);
     $this->assertDatabaseCount('tasks', 0);
+
+    expect($department)->not->toBeNull();
 });

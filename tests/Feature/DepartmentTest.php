@@ -9,14 +9,21 @@ use Tests\TestCase;
 uses(TestCase::class, RefreshDatabase::class);
 
 test('the dashboard shows statistics to authenticated users', function () {
-    Department::factory()->count(2)->create();
-    Employee::factory()->count(3)->create();
+    $user = User::factory()->create();
+    $this->actingAs($user);
 
-    $this->actingAs(User::factory()->create())
-        ->get('/dashboard')
+    $departments = Department::factory()->count(2)->create(['user_id' => $user->id]);
+    Employee::factory()->count(3)->create([
+        'user_id' => $user->id,
+        'department_id' => fn () => $departments->random()->id,
+    ]);
+
+    $this->get('/dashboard')
         ->assertOk()
         ->assertSee('Total Employees')
-        ->assertSee('Total Departments');
+        ->assertSee('Total Departments')
+        ->assertViewHas('totalEmployees', 3)
+        ->assertViewHas('totalDepartments', 2);
 });
 
 test('guests cannot see the dashboard', function () {
@@ -24,23 +31,30 @@ test('guests cannot see the dashboard', function () {
 });
 
 test('departments can be listed', function () {
-    $department = Department::factory()->create(['name' => 'Engineering']);
+    $user = User::factory()->create();
+    $this->actingAs($user);
 
-    $this->actingAs(User::factory()->create())
-        ->get('/departments')
+    Department::factory()->create(['user_id' => $user->id, 'name' => 'Engineering']);
+
+    $this->get('/departments')
         ->assertOk()
         ->assertSee('Engineering');
 });
 
 test('an admin can create a department', function () {
-    $this->actingAs(User::factory()->admin()->create())
+    $admin = User::factory()->admin()->create();
+
+    $this->actingAs($admin)
         ->post('/departments', [
             'name' => 'Marketing',
             'description' => 'Brand and growth.',
         ])
         ->assertRedirect('/departments');
 
-    $this->assertDatabaseHas('departments', ['name' => 'Marketing']);
+    $this->assertDatabaseHas('departments', [
+        'name' => 'Marketing',
+        'user_id' => $admin->id,
+    ]);
 });
 
 test('a regular user cannot create a department', function () {
@@ -56,9 +70,10 @@ test('a regular user cannot create a department', function () {
 });
 
 test('a department can be updated by an admin', function () {
-    $department = Department::factory()->create();
+    $admin = User::factory()->admin()->create();
+    $department = Department::factory()->create(['user_id' => $admin->id]);
 
-    $this->actingAs(User::factory()->admin()->create())
+    $this->actingAs($admin)
         ->put("/departments/{$department->id}", [
             'name' => 'Renamed Dept',
             'description' => null,
@@ -69,10 +84,14 @@ test('a department can be updated by an admin', function () {
 });
 
 test('a department with employees cannot be deleted', function () {
-    $department = Department::factory()->create();
-    Employee::factory()->create(['department_id' => $department->id]);
+    $admin = User::factory()->admin()->create();
+    $department = Department::factory()->create(['user_id' => $admin->id]);
+    Employee::factory()->create([
+        'user_id' => $admin->id,
+        'department_id' => $department->id,
+    ]);
 
-    $this->actingAs(User::factory()->admin()->create())
+    $this->actingAs($admin)
         ->delete("/departments/{$department->id}")
         ->assertSessionHasErrors('department');
 
@@ -80,9 +99,10 @@ test('a department with employees cannot be deleted', function () {
 });
 
 test('an empty department can be deleted', function () {
-    $department = Department::factory()->create();
+    $admin = User::factory()->admin()->create();
+    $department = Department::factory()->create(['user_id' => $admin->id]);
 
-    $this->actingAs(User::factory()->admin()->create())
+    $this->actingAs($admin)
         ->delete("/departments/{$department->id}")
         ->assertRedirect('/departments');
 

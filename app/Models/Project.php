@@ -3,9 +3,11 @@
 namespace App\Models;
 
 use App\Enums\ProjectStatus;
+use App\Models\Scopes\WorkspaceScope;
 use Database\Factories\ProjectFactory;
 use Illuminate\Database\Eloquent\Factories\HasFactory;
 use Illuminate\Database\Eloquent\Model;
+use Illuminate\Database\Eloquent\Relations\BelongsTo;
 use Illuminate\Database\Eloquent\Relations\BelongsToMany;
 use Illuminate\Database\Eloquent\Relations\HasMany;
 
@@ -20,12 +22,31 @@ class Project extends Model
      * @var list<string>
      */
     protected $fillable = [
+        'user_id',
         'name',
         'description',
         'status',
         'start_date',
         'deadline',
     ];
+
+    /**
+     * Restrict queries to the owning user's workspace.
+     */
+    protected static function booted(): void
+    {
+        static::addGlobalScope(new WorkspaceScope);
+    }
+
+    /**
+     * Get the user that owns the project.
+     *
+     * @return BelongsTo<User, $this>
+     */
+    public function user(): BelongsTo
+    {
+        return $this->belongsTo(User::class);
+    }
 
     /**
      * Get the attributes that should be cast.

@@ -32,7 +32,13 @@ class StoreProjectRequest extends FormRequest
             'start_date' => ['required', 'date'],
             'deadline' => ['required', 'date', 'after_or_equal:start_date'],
             'employees' => ['sometimes', 'array'],
-            'employees.*' => ['integer', 'exists:employees,id'],
+            'employees.*' => [
+                'integer',
+                Rule::exists('employees', 'id')->when(
+                    ! $this->user()?->isAdmin(),
+                    fn ($rule) => $rule->where('user_id', $this->user()->id),
+                ),
+            ],
         ];
     }
 }

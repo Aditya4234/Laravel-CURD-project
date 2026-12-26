@@ -28,7 +28,9 @@ class UpdateDepartmentRequest extends FormRequest
                 'required',
                 'string',
                 'max:255',
-                Rule::unique('departments', 'name')->ignore($this->route('department')),
+                Rule::unique('departments', 'name')
+                    ->where('user_id', $this->user()->id)
+                    ->ignore($this->route('department')),
             ],
             'description' => ['nullable', 'string', 'max:1000'],
         ];

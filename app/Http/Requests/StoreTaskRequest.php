@@ -27,8 +27,20 @@ class StoreTaskRequest extends FormRequest
     public function rules(): array
     {
         return [
-            'project_id' => ['required', 'exists:projects,id'],
-            'employee_id' => ['nullable', 'exists:employees,id'],
+            'project_id' => [
+                'required',
+                Rule::exists('projects', 'id')->when(
+                    ! $this->user()?->isAdmin(),
+                    fn ($rule) => $rule->where('user_id', $this->user()->id),
+                ),
+            ],
+            'employee_id' => [
+                'nullable',
+                Rule::exists('employees', 'id')->when(
+                    ! $this->user()?->isAdmin(),
+                    fn ($rule) => $rule->where('user_id', $this->user()->id),
+                ),
+            ],
             'title' => ['required', 'string', 'max:255'],
             'description' => ['nullable', 'string', 'max:5000'],
             'status' => ['required', Rule::enum(TaskStatus::class)],

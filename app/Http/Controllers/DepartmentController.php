@@ -48,7 +48,10 @@ class DepartmentController extends Controller
      */
     public function store(StoreDepartmentRequest $request): RedirectResponse
     {
-        $department = Department::create($request->validated());
+        $department = Department::create([
+            ...$request->validated(),
+            'user_id' => $request->user()->id,
+        ]);
 
         ActivityLog::record([
             'action' => 'department.created',

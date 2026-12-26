@@ -23,6 +23,7 @@ RUN mkdir -p \
         storage/framework/sessions \
         storage/framework/views \
         storage/framework/logs \
+        storage/app/public \
         bootstrap/cache \
     && composer dump-autoload --no-dev --classmap-authoritative
 
@@ -31,7 +32,9 @@ FROM base AS runtime
 COPY --from=dependencies --chown=www-data:www-data /app /app
 COPY --chown=www-data:www-data Caddyfile /etc/frankenphp/Caddyfile
 
-RUN setcap CAP_NET_BIND_SERVICE=+eip /usr/local/bin/frankenphp \
+RUN mkdir -p /app/storage/app/public \
+    && php artisan storage:link \
+    && setcap CAP_NET_BIND_SERVICE=+eip /usr/local/bin/frankenphp \
     && chown -R www-data:www-data /config/caddy /data/caddy
 
 ENV PORT=80 \

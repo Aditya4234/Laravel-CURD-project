@@ -61,6 +61,8 @@ class ProjectController extends Controller
         $employeeIds = $validated['employees'] ?? [];
         unset($validated['employees']);
 
+        $validated['user_id'] = $request->user()->id;
+
         $project = Project::create($validated);
         $project->employees()->sync($employeeIds);
 

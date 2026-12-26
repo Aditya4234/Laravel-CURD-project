@@ -7,6 +7,7 @@ use App\Enums\TaskStatus;
 use App\Models\Employee;
 use App\Models\Project;
 use App\Models\Task;
+use App\Models\User;
 use Illuminate\Database\Eloquent\Factories\Factory;
 
 /**
@@ -22,6 +23,7 @@ class TaskFactory extends Factory
     public function definition(): array
     {
         return [
+            'user_id' => User::factory(),
             'project_id' => Project::factory(),
             'employee_id' => Employee::factory(),
             'title' => fake()->sentence(5),

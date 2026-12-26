@@ -2,6 +2,7 @@
 
 namespace App\Models;
 
+use App\Models\Scopes\WorkspaceScope;
 use Database\Factories\EmployeeFactory;
 use Illuminate\Database\Eloquent\Factories\HasFactory;
 use Illuminate\Database\Eloquent\Model;
@@ -21,6 +22,7 @@ class Employee extends Model
      * @var list<string>
      */
     protected $fillable = [
+        'user_id',
         'name',
         'email',
         'phone',
@@ -33,6 +35,14 @@ class Employee extends Model
     ];
 
     /**
+     * Restrict queries to the owning user's workspace.
+     */
+    protected static function booted(): void
+    {
+        static::addGlobalScope(new WorkspaceScope);
+    }
+
+    /**
      * Get the attributes that should be cast.
      *
      * @return array<string, string>
@@ -43,6 +53,16 @@ class Employee extends Model
             'salary' => 'decimal:2',
             'joining_date' => 'date',
         ];
+    }
+
+    /**
+     * Get the user that owns the employee.
+     *
+     * @return BelongsTo<User, $this>
+     */
+    public function user(): BelongsTo
+    {
+        return $this->belongsTo(User::class);
     }
 
     /**

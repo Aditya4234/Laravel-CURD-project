@@ -2,10 +2,13 @@
 .env
 .env.*
 !.env.example
+.vercel
+public/hot
 database/database.sqlite
 node_modules
 tests
 vendor
+storage/app/*
 storage/logs/*
 storage/framework/views/*
 storage/framework/cache/*

@@ -4,6 +4,7 @@ namespace App\Models;
 
 use App\Enums\TaskPriority;
 use App\Enums\TaskStatus;
+use App\Models\Scopes\WorkspaceScope;
 use Database\Factories\TaskFactory;
 use Illuminate\Database\Eloquent\Factories\HasFactory;
 use Illuminate\Database\Eloquent\Model;
@@ -20,6 +21,7 @@ class Task extends Model
      * @var list<string>
      */
     protected $fillable = [
+        'user_id',
         'project_id',
         'employee_id',
         'title',
@@ -28,6 +30,24 @@ class Task extends Model
         'priority',
         'due_date',
     ];
+
+    /**
+     * Restrict queries to the owning user's workspace.
+     */
+    protected static function booted(): void
+    {
+        static::addGlobalScope(new WorkspaceScope);
+    }
+
+    /**
+     * Get the user that owns the task.
+     *
+     * @return BelongsTo<User, $this>
+     */
+    public function user(): BelongsTo
+    {
+        return $this->belongsTo(User::class);
+    }
 
     /**
      * Get the attributes that should be cast.

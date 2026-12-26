@@ -69,7 +69,10 @@ class TaskController extends Controller
      */
     public function store(StoreTaskRequest $request): RedirectResponse
     {
-        $task = Task::create($request->validated());
+        $task = Task::create([
+            ...$request->validated(),
+            'user_id' => $request->user()->id,
+        ]);
 
         ActivityLog::record([
             'action' => 'task.created',

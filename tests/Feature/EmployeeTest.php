@@ -15,29 +15,39 @@ beforeEach(function () {
 });
 
 test('employees can be listed with search and department filter', function () {
-    $engineering = Department::factory()->create(['name' => 'Engineering']);
-    $marketing = Department::factory()->create(['name' => 'Marketing']);
+    $user = User::factory()->create();
+    $this->actingAs($user);
 
-    Employee::factory()->create(['name' => 'Alice Wonder', 'department_id' => $engineering->id]);
-    Employee::factory()->create(['name' => 'Bob Builder', 'department_id' => $marketing->id]);
+    $engineering = Department::factory()->create(['user_id' => $user->id, 'name' => 'Engineering']);
+    $marketing = Department::factory()->create(['user_id' => $user->id, 'name' => 'Marketing']);
 
-    $this->actingAs(User::factory()->create())
-        ->get('/employees?search=Alice')
+    Employee::factory()->create([
+        'user_id' => $user->id,
+        'name' => 'Alice Wonder',
+        'department_id' => $engineering->id,
+    ]);
+    Employee::factory()->create([
+        'user_id' => $user->id,
+        'name' => 'Bob Builder',
+        'department_id' => $marketing->id,
+    ]);
+
+    $this->get('/employees?search=Alice')
         ->assertOk()
         ->assertSee('Alice Wonder')
         ->assertDontSee('Bob Builder');
 
-    $this->actingAs(User::factory()->create())
-        ->get("/employees?department_id={$marketing->id}")
+    $this->get("/employees?department_id={$marketing->id}")
         ->assertOk()
         ->assertSee('Bob Builder')
         ->assertDontSee('Alice Wonder');
 });
 
 test('an admin can create an employee with a photo', function () {
-    $department = Department::factory()->create();
+    $admin = User::factory()->admin()->create();
+    $department = Department::factory()->create(['user_id' => $admin->id]);
 
-    $this->actingAs(User::factory()->admin()->create())
+    $this->actingAs($admin)
         ->post('/employees', [
             'name' => 'Carol Danvers',
             'email' => 'carol@example.com',
@@ -53,6 +63,8 @@ test('an admin can create an employee with a photo', function () {
 
     $employee = Employee::where('email', 'carol@example.com')->firstOrFail();
 
+    expect($employee->user_id)->toBe($admin->id);
+
     Storage::disk('public')->assertExists($employee->image);
     $this->assertDatabaseHas('activity_logs', [
         'action' => 'employee.created',
@@ -61,7 +73,9 @@ test('an admin can create an employee with a photo', function () {
 });
 
 test('employee data is validated', function () {
-    $this->actingAs(User::factory()->admin()->create())
+    $admin = User::factory()->admin()->create();
+
+    $this->actingAs($admin)
         ->from('/employees/create')
         ->post('/employees', [
             'name' => '',
@@ -78,9 +92,10 @@ test('employee data is validated', function () {
 });
 
 test('a regular user cannot create employees', function () {
-    $department = Department::factory()->create();
+    $user = User::factory()->create();
+    $department = Department::factory()->create(['user_id' => $user->id]);
 
-    $this->actingAs(User::factory()->create())
+    $this->actingAs($user)
         ->post('/employees', [
             'name' => 'Nope',
             'email' => 'nope@example.com',
@@ -95,15 +110,20 @@ test('a regular user cannot create employees', function () {
 });
 
 test('an admin can update an employee and replace the photo', function () {
-    $employee = Employee::factory()->withImage()->create();
+    $admin = User::factory()->admin()->create();
+    $department = Department::factory()->create(['user_id' => $admin->id]);
+    $employee = Employee::factory()->withImage()->create([
+        'user_id' => $admin->id,
+        'department_id' => $department->id,
+    ]);
 
-    $this->actingAs(User::factory()->admin()->create())
+    $this->actingAs($admin)
         ->put("/employees/{$employee->id}", [
             'name' => 'Updated Name',
             'email' => $employee->email,
             'phone' => $employee->phone,
             'address' => $employee->address,
-            'department_id' => $employee->department_id,
+            'department_id' => $department->id,
             'designation' => 'Lead Engineer',
             'salary' => 200000,
             'joining_date' => $employee->joining_date->format('Y-m-d'),
@@ -121,15 +141,22 @@ test('an admin can update an employee and replace the photo', function () {
 
 test('an employee photo can be removed on update', function () {
     Storage::disk('public')->put('employees/old.jpg', 'photo');
-    $employee = Employee::factory()->create(['image' => 'employees/old.jpg']);
 
-    $this->actingAs(User::factory()->admin()->create())
+    $admin = User::factory()->admin()->create();
+    $department = Department::factory()->create(['user_id' => $admin->id]);
+    $employee = Employee::factory()->create([
+        'user_id' => $admin->id,
+        'department_id' => $department->id,
+        'image' => 'employees/old.jpg',
+    ]);
+
+    $this->actingAs($admin)
         ->put("/employees/{$employee->id}", [
             'name' => $employee->name,
             'email' => $employee->email,
             'phone' => $employee->phone,
             'address' => $employee->address,
-            'department_id' => $employee->department_id,
+            'department_id' => $department->id,
             'designation' => $employee->designation,
             'salary' => $employee->salary,
             'joining_date' => $employee->joining_date->format('Y-m-d'),
@@ -141,9 +168,14 @@ test('an employee photo can be removed on update', function () {
 });
 
 test('an employee profile page shows assigned work', function () {
-    $employee = Employee::factory()->create();
+    $user = User::factory()->create();
+    $department = Department::factory()->create(['user_id' => $user->id]);
+    $employee = Employee::factory()->create([
+        'user_id' => $user->id,
+        'department_id' => $department->id,
+    ]);
 
-    $this->actingAs(User::factory()->create())
+    $this->actingAs($user)
         ->get("/employees/{$employee->id}")
         ->assertOk()
         ->assertSee($employee->name)
@@ -152,9 +184,16 @@ test('an employee profile page shows assigned work', function () {
 
 test('an admin can delete an employee and their photo', function () {
     Storage::disk('public')->put('employees/doomed.jpg', 'photo');
-    $employee = Employee::factory()->create(['image' => 'employees/doomed.jpg']);
 
-    $this->actingAs(User::factory()->admin()->create())
+    $admin = User::factory()->admin()->create();
+    $department = Department::factory()->create(['user_id' => $admin->id]);
+    $employee = Employee::factory()->create([
+        'user_id' => $admin->id,
+        'department_id' => $department->id,
+        'image' => 'employees/doomed.jpg',
+    ]);
+
+    $this->actingAs($admin)
         ->delete("/employees/{$employee->id}")
         ->assertRedirect('/employees');
 

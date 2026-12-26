@@ -13,6 +13,11 @@ return Application::configure(basePath: dirname(__DIR__))
         health: '/up',
     )
     ->withMiddleware(function (Middleware $middleware): void {
+        // The app runs behind Vercel's edge proxy, which terminates TLS and
+        // forwards X-Forwarded-* headers. Trusting them keeps generated URLs
+        // on https and correct host/port.
+        $middleware->trustProxies(at: '*');
+
         $middleware->alias([
             'admin' => EnsureUserIsAdmin::class,
         ]);

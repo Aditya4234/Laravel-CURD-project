@@ -60,6 +60,7 @@ class EmployeeController extends Controller
     public function store(StoreEmployeeRequest $request): RedirectResponse
     {
         $validated = $request->validated();
+        $validated['user_id'] = $request->user()->id;
 
         if ($request->hasFile('image')) {
             $validated['image'] = $request->file('image')->store('employees', 'public');

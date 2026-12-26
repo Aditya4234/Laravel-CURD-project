@@ -5,6 +5,7 @@ namespace App\Http\Requests;
 use App\Models\Employee;
 use Illuminate\Contracts\Validation\ValidationRule;
 use Illuminate\Foundation\Http\FormRequest;
+use Illuminate\Validation\Rule;
 
 class StoreEmployeeRequest extends FormRequest
 {
@@ -25,10 +26,23 @@ class StoreEmployeeRequest extends FormRequest
     {
         return [
             'name' => ['required', 'string', 'max:255'],
-            'email' => ['required', 'string', 'lowercase', 'email', 'max:255', 'unique:employees,email'],
+            'email' => [
+                'required',
+                'string',
+                'lowercase',
+                'email',
+                'max:255',
+                Rule::unique('employees', 'email')->where('user_id', $this->user()->id),
+            ],
             'phone' => ['nullable', 'string', 'max:30'],
             'address' => ['nullable', 'string', 'max:500'],
-            'department_id' => ['required', 'exists:departments,id'],
+            'department_id' => [
+                'required',
+                Rule::exists('departments', 'id')->when(
+                    ! $this->user()?->isAdmin(),
+                    fn ($rule) => $rule->where('user_id', $this->user()->id),
+                ),
+            ],
             'designation' => ['required', 'string', 'max:255'],
             'salary' => ['required', 'numeric', 'min:0', 'max:99999999.99'],
             'joining_date' => ['required', 'date'],

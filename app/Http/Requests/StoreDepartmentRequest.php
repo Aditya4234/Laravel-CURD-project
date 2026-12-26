@@ -5,6 +5,7 @@ namespace App\Http\Requests;
 use App\Models\Department;
 use Illuminate\Contracts\Validation\ValidationRule;
 use Illuminate\Foundation\Http\FormRequest;
+use Illuminate\Validation\Rule;
 
 class StoreDepartmentRequest extends FormRequest
 {
@@ -24,7 +25,12 @@ class StoreDepartmentRequest extends FormRequest
     public function rules(): array
     {
         return [
-            'name' => ['required', 'string', 'max:255', 'unique:departments,name'],
+            'name' => [
+                'required',
+                'string',
+                'max:255',
+                Rule::unique('departments', 'name')->where('user_id', $this->user()->id),
+            ],
             'description' => ['nullable', 'string', 'max:1000'],
         ];
     }
