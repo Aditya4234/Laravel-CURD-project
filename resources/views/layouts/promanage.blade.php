@@ -76,9 +76,6 @@
                 </div>
             </div>
 
-            <div class="d-flex align-items-center gap-3">
-                <span class="badge text-bg-light border">{{ now()->format('D, d M Y') }}</span>
-            </div>
         </header>
 
         <main class="pm-content">
